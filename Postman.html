@@ -1360,6 +1360,294 @@
       font-style: italic;
     }
 
+    /* Outbound Request Transmission Animation */
+    .tx-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 20px;
+      overflow: hidden;
+      animation: txFadeIn 0.2s ease-out;
+    }
+
+    @keyframes txFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.985);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .tx-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(138, 180, 214, 0.08) 0%, transparent 65%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      pointer-events: none;
+    }
+
+    [data-theme="light"] .tx-grid-bg {
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(37, 99, 235, 0.06) 0%, transparent 65%),
+        linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+    }
+
+    .tx-stage {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 440px;
+      gap: 0;
+    }
+
+    .tx-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .tx-node-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      position: relative;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .tx-node-client .tx-node-icon {
+      border-color: rgba(138, 180, 214, 0.45);
+      color: #8ab4d6;
+    }
+
+    .tx-node-server .tx-node-icon {
+      border-color: rgba(158, 201, 155, 0.45);
+      color: #9ec99b;
+    }
+
+    .tx-sonar-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 15px;
+      border: 1.5px solid rgba(158, 201, 155, 0.45);
+      animation: txSonar 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+      pointer-events: none;
+    }
+
+    .tx-sonar-ring.delay {
+      animation-delay: 0.9s;
+    }
+
+    @keyframes txSonar {
+      0% {
+        transform: scale(1);
+        opacity: 0.7;
+      }
+
+      100% {
+        transform: scale(1.55);
+        opacity: 0;
+      }
+    }
+
+    .tx-node-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .tx-node-sub {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: -4px;
+    }
+
+    .tx-track {
+      flex: 1;
+      height: 36px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin: 0 -2px;
+      margin-bottom: 22px;
+      overflow: hidden;
+    }
+
+    .tx-track-line {
+      width: 100%;
+      height: 2px;
+      background: repeating-linear-gradient(to right,
+          rgba(138, 180, 214, 0.45) 0px,
+          rgba(138, 180, 214, 0.45) 6px,
+          transparent 6px,
+          transparent 12px);
+      background-size: 24px 2px;
+      animation: txDashFlow 0.7s linear infinite;
+    }
+
+    @keyframes txDashFlow {
+      from {
+        background-position: 0 0;
+      }
+
+      to {
+        background-position: 24px 0;
+      }
+    }
+
+    .tx-packet {
+      position: absolute;
+      left: -18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 4px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, transparent, #8ab4d6, #e8e8ea);
+      box-shadow: 0 0 10px rgba(138, 180, 214, 0.7);
+      animation: txPacketFly 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    }
+
+    .tx-packet.p2 {
+      animation-delay: 0.45s;
+      width: 14px;
+      background: linear-gradient(90deg, transparent, #9ec99b, #e8e8ea);
+      box-shadow: 0 0 8px rgba(158, 201, 155, 0.65);
+    }
+
+    .tx-packet.p3 {
+      animation-delay: 0.9s;
+      width: 16px;
+      background: linear-gradient(90deg, transparent, #dfb083, #e8e8ea);
+      box-shadow: 0 0 8px rgba(223, 176, 131, 0.65);
+    }
+
+    @keyframes txPacketFly {
+      0% {
+        left: -20px;
+        opacity: 0;
+      }
+
+      15% {
+        opacity: 1;
+      }
+
+      85% {
+        opacity: 1;
+      }
+
+      100% {
+        left: calc(100% + 4px);
+        opacity: 0;
+      }
+    }
+
+    .tx-method-pill {
+      position: absolute;
+      top: -2px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: #dfb083;
+      letter-spacing: 0.04em;
+    }
+
+    .tx-telemetry {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    .tx-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .tx-timer {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #9ec99b;
+      background: rgba(158, 201, 155, 0.1);
+      border: 1px solid rgba(158, 201, 155, 0.25);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .tx-target-url {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #8ab4d6;
+      word-break: break-all;
+      max-width: 460px;
+      opacity: 0.9;
+    }
+
+    .btn-send-spinner {
+      width: 11px;
+      height: 11px;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: txSpin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes txSpin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
     /* Response Syntax Highlighting Styles */
     .res-meta-line {
       display: flex;
@@ -2173,6 +2461,57 @@ space-id: 16658"></textarea>
         </div>
 
         <div class="response-body-wrapper">
+          <div class="tx-overlay" id="txOverlay" style="display: none;">
+            <div class="tx-grid-bg"></div>
+            <div class="tx-stage">
+              <div class="tx-node tx-node-client">
+                <div class="tx-node-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                  </svg>
+                </div>
+                <span class="tx-node-label">Client</span>
+                <span class="tx-node-sub">You</span>
+              </div>
+
+              <div class="tx-track">
+                <span class="tx-method-pill" id="txMethodPill">POST</span>
+                <div class="tx-track-line"></div>
+                <div class="tx-packet p1"></div>
+                <div class="tx-packet p2"></div>
+                <div class="tx-packet p3"></div>
+              </div>
+
+              <div class="tx-node tx-node-server">
+                <div class="tx-node-icon">
+                  <div class="tx-sonar-ring"></div>
+                  <div class="tx-sonar-ring delay"></div>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path
+                      d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                    </path>
+                  </svg>
+                </div>
+                <span class="tx-node-label">Server</span>
+                <span class="tx-node-sub" id="txHostLabel">api.server</span>
+              </div>
+            </div>
+
+            <div class="tx-telemetry">
+              <div class="tx-status-row">
+                <span id="txStepLabel">Dispatching outbound request...</span>
+                <span class="tx-timer" id="txTimer">0.00s</span>
+              </div>
+              <div class="tx-target-url" id="txTargetUrl"></div>
+            </div>
+          </div>
+
           <pre id="response"
             class="response-output empty">Ready to send request. Enter an endpoint and click Send or press Ctrl+Enter.</pre>
         </div>
@@ -3410,15 +3749,48 @@ space-id: 16658"></textarea>
         return;
       }
 
-      // Loading state
+      // Loading state + Outbound Transmission Animation
       currentRawResponseText = "";
       submitBtn.disabled = true;
-      submitBtn.innerHTML = '<span>Sending...</span>';
+      submitBtn.innerHTML = '<span class="btn-send-spinner"></span><span>Sending...</span>';
       responseElement.className = "response-output";
-      responseElement.textContent = "Connecting to " + url + "...";
+      responseElement.textContent = "";
       responseMeta.style.display = "none";
 
+      const txOverlay = document.getElementById("txOverlay");
+      const txMethodPill = document.getElementById("txMethodPill");
+      const txHostLabel = document.getElementById("txHostLabel");
+      const txTargetUrl = document.getElementById("txTargetUrl");
+      const txStepLabel = document.getElementById("txStepLabel");
+      const txTimer = document.getElementById("txTimer");
+      let txIntervalId = null;
+
       const startTime = performance.now();
+
+      if (txOverlay) {
+        let hostText = "Remote Host";
+        try {
+          hostText = new URL(url).host || hostText;
+        } catch (e) { }
+        if (txMethodPill) txMethodPill.textContent = method;
+        if (txHostLabel) txHostLabel.textContent = hostText;
+        if (txTargetUrl) txTargetUrl.textContent = url;
+        if (txStepLabel) txStepLabel.textContent = "Dispatching outbound request...";
+        if (txTimer) txTimer.textContent = "0.00s";
+        txOverlay.style.display = "flex";
+
+        txIntervalId = setInterval(() => {
+          const elapsed = (performance.now() - startTime) / 1000;
+          if (txTimer) txTimer.textContent = elapsed.toFixed(2) + "s";
+          if (txStepLabel) {
+            if (elapsed > 1.8) {
+              txStepLabel.textContent = "Awaiting remote server response...";
+            } else if (elapsed > 0.5) {
+              txStepLabel.textContent = "Transmitting payload over network...";
+            }
+          }
+        }, 50);
+      }
 
       try {
         const hasContentType = Object.keys(headers).some(key => key.toLowerCase() === "content-type");
@@ -3563,6 +3935,8 @@ space-id: 16658"></textarea>
         });
 
       } finally {
+        if (txIntervalId) clearInterval(txIntervalId);
+        if (txOverlay) txOverlay.style.display = "none";
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<span>Send</span> ➔';
       }
