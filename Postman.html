@@ -140,7 +140,7 @@
     .app-layout {
       --sidebar-width: 210px;
       display: grid;
-      grid-template-columns: var(--sidebar-width) 6px 1fr;
+      grid-template-columns: var(--sidebar-width) 4px 1fr;
       flex: 1;
       height: calc(100vh - 41px);
       overflow: hidden;
@@ -181,7 +181,7 @@
 
     /* Sidebar Resizer */
     .sidebar-resizer {
-      width: 6px;
+      width: 4px;
       cursor: col-resize;
       background: transparent;
       display: flex;
@@ -190,29 +190,21 @@
       position: relative;
       user-select: none;
       z-index: 10;
-      transition: background 0.15s ease;
     }
 
     .sidebar-resizer::after {
       content: '';
-      width: 2px;
-      height: 36px;
-      background: transparent;
-      border-radius: 2px;
-      transition: all 0.2s ease;
-    }
-
-    .sidebar-resizer:hover,
-    .sidebar-resizer.dragging {
-      background: rgba(59, 130, 246, 0.1);
+      width: 1px;
+      height: 100%;
+      background: var(--border-color);
+      transition: background 0.15s ease, width 0.15s ease;
     }
 
     .sidebar-resizer:hover::after,
     .sidebar-resizer.dragging::after {
       background: var(--accent-primary);
-      height: 52px;
       width: 3px;
-      box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+      box-shadow: 0 0 6px rgba(59, 130, 246, 0.5);
     }
 
     .app-layout.sidebar-collapsed .sidebar-resizer {
@@ -225,7 +217,6 @@
     /* Sidebar for History */
     .sidebar {
       background: var(--bg-secondary);
-      border-right: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
       height: 100%;
@@ -430,7 +421,7 @@
       flex-direction: row;
       align-items: stretch;
       gap: 0;
-      padding: 8px 10px;
+      padding: 0;
       height: 100%;
       min-height: 0;
       overflow: hidden;
@@ -440,12 +431,12 @@
 
     .panel {
       background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 10px 12px;
+      border: none;
+      border-radius: 0;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       height: 100%;
       min-height: 0;
       min-width: 260px;
@@ -459,15 +450,15 @@
 
     #responsePanel {
       flex: 1 1 46%;
-      padding: 10px 12px;
+      padding: 8px 10px;
       gap: 6px;
       overflow: hidden;
     }
 
     /* Resizer Divider Bar between Panels */
     .resizer-divider {
-      width: 10px;
-      margin: 0 2px;
+      width: 4px;
+      margin: 0;
       cursor: col-resize;
       display: flex;
       align-items: center;
@@ -476,30 +467,22 @@
       position: relative;
       user-select: none;
       z-index: 10;
-      border-radius: 3px;
-      transition: background 0.15s ease;
     }
 
     .resizer-divider::after {
       content: '';
-      width: 3px;
-      height: 32px;
+      width: 1px;
+      height: 100%;
       background: var(--border-color);
-      border-radius: 2px;
-      transition: all 0.2s ease;
+      transition: background 0.15s ease, width 0.15s ease;
     }
 
     .resizer-divider:hover::after,
     .resizer-divider.dragging::after {
       background: var(--accent-primary);
-      height: 48px;
+      height: 100%;
       width: 3px;
-      box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
-    }
-
-    .resizer-divider:hover,
-    .resizer-divider.dragging {
-      background: rgba(59, 130, 246, 0.08);
+      box-shadow: 0 0 6px rgba(59, 130, 246, 0.5);
     }
 
     /* Stacked (Top / Bottom) Workspace Layout */
@@ -523,22 +506,22 @@
 
     .workspace.layout-stacked .resizer-divider {
       width: 100%;
-      height: 10px;
-      margin: 2px 0;
+      height: 4px;
+      margin: 0;
       cursor: row-resize;
       flex-direction: row;
     }
 
     .workspace.layout-stacked .resizer-divider::after {
-      width: 36px;
-      height: 3px;
+      width: 100%;
+      height: 1px;
     }
 
     .workspace.layout-stacked .resizer-divider:hover::after,
     .workspace.layout-stacked .resizer-divider.dragging::after {
-      width: 52px;
+      width: 100%;
       height: 3px;
-      box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+      box-shadow: 0 0 6px rgba(59, 130, 246, 0.5);
     }
 
     @media (max-width: 900px) {
@@ -3744,8 +3727,8 @@ space-id: 16658"></textarea>
         const workspaceRect = workspaceEl.getBoundingClientRect();
 
         if (isStacked) {
-          const availableHeight = workspaceRect.height - 16 - resizer.offsetHeight;
-          const pointerY = e.clientY - workspaceRect.top - 8;
+          const availableHeight = workspaceRect.height - resizer.offsetHeight;
+          const pointerY = e.clientY - workspaceRect.top;
           let ratio = pointerY / availableHeight;
           ratio = Math.max(0.15, Math.min(0.85, ratio));
 
@@ -3754,8 +3737,8 @@ space-id: 16658"></textarea>
 
           localStorage.setItem(SAVED_SPLIT_KEY_V, ratio.toFixed(4));
         } else {
-          const availableWidth = workspaceRect.width - 24 - resizer.offsetWidth;
-          const pointerX = e.clientX - workspaceRect.left - 12;
+          const availableWidth = workspaceRect.width - resizer.offsetWidth;
+          const pointerX = e.clientX - workspaceRect.left;
 
           let ratio = pointerX / availableWidth;
           ratio = Math.max(0.2, Math.min(0.8, ratio));
