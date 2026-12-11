@@ -2005,20 +2005,6 @@
                   title="Copy current request as executable cURL (Alt+C)">
                   📋 Copy cURL
                 </button>
-                <!-- Recent URLs Dropdown -->
-                <div class="smart-dropdown">
-                  <button type="button" class="btn-recents" id="btnUrlDropdown">
-                    🕒 Recent URLs ▾
-                  </button>
-                  <div class="dropdown-menu" id="urlDropdownMenu">
-                    <div class="dropdown-header">
-                      <span>Recent URLs</span>
-                      <button type="button" class="btn-sm" id="btnClearUrlHistory"
-                        style="padding: 1px 5px; font-size: 9px;">Clear</button>
-                    </div>
-                    <div id="urlDropdownList"></div>
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -2080,39 +2066,10 @@
                 title="Beautify / Format JSON Payload (Alt+F)">
                 ✨ Beautify
               </button>
-              <!-- Recent Payloads Dropdown -->
-              <div class="smart-dropdown">
-                <button type="button" class="btn-recents" id="btnPayloadDropdown">
-                  🕒 Recent Payloads ▾
-                </button>
-                <div class="dropdown-menu" id="payloadDropdownMenu">
-                  <div class="dropdown-header">
-                    <span>Recent Payloads</span>
-                    <button type="button" class="btn-sm" id="btnClearPayloadsHistory"
-                      style="padding: 1px 5px; font-size: 9px;">Clear</button>
-                  </div>
-                  <div id="payloadDropdownList"></div>
-                </div>
-              </div>
             </div>
 
             <!-- Tab Contextual Actions for Headers -->
-            <div class="request-tab-actions" id="tabActionsHeaders" style="display: none;">
-              <!-- Recent Headers Dropdown -->
-              <div class="smart-dropdown">
-                <button type="button" class="btn-recents" id="btnHeadersDropdown">
-                  🕒 Recent Headers ▾
-                </button>
-                <div class="dropdown-menu" id="headersDropdownMenu">
-                  <div class="dropdown-header">
-                    <span>Recent Headers</span>
-                    <button type="button" class="btn-sm" id="btnClearHeadersHistory"
-                      style="padding: 1px 5px; font-size: 9px;">Clear</button>
-                  </div>
-                  <div id="headersDropdownList"></div>
-                </div>
-              </div>
-            </div>
+            <div class="request-tab-actions" id="tabActionsHeaders" style="display: none;"></div>
           </div>
 
           <!-- Tab Pane: JSON Payload -->
@@ -2361,79 +2318,11 @@ space-id: 16658"></textarea>
     const historyListContainer = document.getElementById("historyListContainer");
     const sidebarSearchInput = document.getElementById("sidebarSearchInput");
 
-    // Dropdowns
-    const btnUrlDropdown = document.getElementById("btnUrlDropdown");
-    const urlDropdownMenu = document.getElementById("urlDropdownMenu");
-    const urlDropdownList = document.getElementById("urlDropdownList");
-
-    const btnHeadersDropdown = document.getElementById("btnHeadersDropdown");
-    const headersDropdownMenu = document.getElementById("headersDropdownMenu");
-    const headersDropdownList = document.getElementById("headersDropdownList");
-
-    const btnPayloadDropdown = document.getElementById("btnPayloadDropdown");
-    const payloadDropdownMenu = document.getElementById("payloadDropdownMenu");
-    const payloadDropdownList = document.getElementById("payloadDropdownList");
-
     function showToast(message) {
       toast.textContent = message;
       toast.classList.add("show");
       setTimeout(() => toast.classList.remove("show"), 2000);
     }
-
-    // Close dropdowns on outside click
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".smart-dropdown") && !e.target.closest(".dropdown-menu")) {
-        document.querySelectorAll(".dropdown-menu").forEach(el => el.classList.remove("show"));
-      }
-    });
-
-    function positionDropdown(btn, menu) {
-      if (!menu || !menu.classList.contains("show")) return;
-      const rect = btn.getBoundingClientRect();
-      const menuWidth = Math.min(380, window.innerWidth - 20);
-      const viewportWidth = window.innerWidth;
-      const viewportHeight = window.innerHeight;
-
-      let left = rect.right - menuWidth;
-      if (left < 10) left = 10;
-      if (left + menuWidth > viewportWidth - 10) {
-        left = viewportWidth - menuWidth - 10;
-      }
-
-      const spaceBelow = viewportHeight - rect.bottom - 12;
-      const spaceAbove = rect.top - 12;
-      const preferredHeight = 300;
-
-      menu.style.position = "fixed";
-      menu.style.left = `${left}px`;
-      menu.style.width = `${menuWidth}px`;
-      menu.style.zIndex = "99999";
-
-      if (spaceBelow >= 160 || spaceBelow >= spaceAbove) {
-        menu.style.top = `${rect.bottom + 4}px`;
-        menu.style.bottom = "auto";
-        menu.style.maxHeight = `${Math.min(preferredHeight, Math.max(120, spaceBelow))}px`;
-      } else {
-        menu.style.bottom = `${viewportHeight - rect.top + 4}px`;
-        menu.style.top = "auto";
-        menu.style.maxHeight = `${Math.min(preferredHeight, Math.max(120, spaceAbove))}px`;
-      }
-    }
-
-    function openDropdown(btn, menu) {
-      const isAlreadyOpen = menu.classList.contains("show");
-      document.querySelectorAll(".dropdown-menu").forEach(m => m.classList.remove("show"));
-      if (!isAlreadyOpen) {
-        menu.classList.add("show");
-        positionDropdown(btn, menu);
-      }
-    }
-
-    window.addEventListener("resize", () => {
-      if (urlDropdownMenu && urlDropdownMenu.classList.contains("show")) positionDropdown(btnUrlDropdown, urlDropdownMenu);
-      if (headersDropdownMenu && headersDropdownMenu.classList.contains("show")) positionDropdown(btnHeadersDropdown, headersDropdownMenu);
-      if (payloadDropdownMenu && payloadDropdownMenu.classList.contains("show")) positionDropdown(btnPayloadDropdown, payloadDropdownMenu);
-    });
 
     // Theme Toggle
     const btnThemeToggle = document.getElementById("btnThemeToggle");
@@ -2474,7 +2363,7 @@ space-id: 16658"></textarea>
     }
 
     // =========================================================================
-    // RECENT URLS
+    // URL AUTOCOMPLETE DATALIST
     // =========================================================================
 
     function rememberUrl(url) {
@@ -2489,206 +2378,12 @@ space-id: 16658"></textarea>
       if (state.urls.length > 30) state.urls.pop();
 
       persistState();
-      renderUrlDropdown();
       renderUrlDatalist();
     }
 
     function renderUrlDatalist() {
       urlDatalist.innerHTML = state.urls.map(u => `<option value="${escapeHtml(u)}"></option>`).join("");
     }
-
-    function renderUrlDropdown() {
-      if (state.urls.length === 0) {
-        urlDropdownList.innerHTML = `<div class="dropdown-empty">No recent URLs yet.</div>`;
-        return;
-      }
-
-      urlDropdownList.innerHTML = state.urls.map((url, idx) => `
-        <div class="dropdown-item" data-idx="${idx}">
-          <div class="dropdown-item-preview">${escapeHtml(url)}</div>
-          <div class="dropdown-item-actions">
-            <button type="button" class="btn-icon-mini btn-del" title="Remove">✕</button>
-          </div>
-        </div>
-      `).join("");
-
-      urlDropdownList.querySelectorAll(".dropdown-item").forEach(itemEl => {
-        itemEl.addEventListener("click", (e) => {
-          if (e.target.closest(".btn-del")) return;
-          const idx = parseInt(itemEl.dataset.idx);
-          urlInput.value = state.urls[idx];
-          updateUrlTitle();
-          urlDropdownMenu.classList.remove("show");
-          showToast("Loaded recent URL");
-        });
-
-        const delBtn = itemEl.querySelector(".btn-del");
-        if (delBtn) {
-          delBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const idx = parseInt(itemEl.dataset.idx);
-            state.urls.splice(idx, 1);
-            persistState();
-            renderUrlDropdown();
-            renderUrlDatalist();
-          });
-        }
-      });
-    }
-
-    btnUrlDropdown.addEventListener("click", (e) => {
-      e.stopPropagation();
-      openDropdown(btnUrlDropdown, urlDropdownMenu);
-    });
-
-    document.getElementById("btnClearUrlHistory").addEventListener("click", () => {
-      state.urls = [];
-      persistState();
-      renderUrlDropdown();
-      renderUrlDatalist();
-      showToast("Cleared recent URLs");
-    });
-
-    // =========================================================================
-    // RECENT HEADERS
-    // =========================================================================
-
-    function rememberHeaders(headersText) {
-      if (!headersText || !headersText.trim()) return;
-      const trimmed = headersText.trim();
-
-      const existingIdx = state.headers.findIndex(h => h.trim() === trimmed);
-      if (existingIdx !== -1) {
-        state.headers.splice(existingIdx, 1);
-      }
-      state.headers.unshift(trimmed);
-      if (state.headers.length > 25) state.headers.pop();
-
-      persistState();
-      renderHeadersDropdown();
-    }
-
-    function renderHeadersDropdown() {
-      if (state.headers.length === 0) {
-        headersDropdownList.innerHTML = `<div class="dropdown-empty">No recent headers yet.</div>`;
-        return;
-      }
-
-      headersDropdownList.innerHTML = state.headers.map((h, idx) => `
-        <div class="dropdown-item" data-idx="${idx}">
-          <div class="dropdown-item-preview">${escapeHtml(h)}</div>
-          <div class="dropdown-item-actions">
-            <button type="button" class="btn-icon-mini btn-del" title="Remove">✕</button>
-          </div>
-        </div>
-      `).join("");
-
-      headersDropdownList.querySelectorAll(".dropdown-item").forEach(itemEl => {
-        itemEl.addEventListener("click", (e) => {
-          if (e.target.closest(".btn-del")) return;
-          const idx = parseInt(itemEl.dataset.idx);
-          headersInput.value = state.headers[idx];
-          updateHeadersBadge();
-          headersDropdownMenu.classList.remove("show");
-          showToast("Loaded recent headers");
-        });
-
-        const delBtn = itemEl.querySelector(".btn-del");
-        if (delBtn) {
-          delBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const idx = parseInt(itemEl.dataset.idx);
-            state.headers.splice(idx, 1);
-            persistState();
-            renderHeadersDropdown();
-          });
-        }
-      });
-    }
-
-    btnHeadersDropdown.addEventListener("click", (e) => {
-      e.stopPropagation();
-      openDropdown(btnHeadersDropdown, headersDropdownMenu);
-    });
-
-    document.getElementById("btnClearHeadersHistory").addEventListener("click", () => {
-      state.headers = [];
-      persistState();
-      renderHeadersDropdown();
-      showToast("Cleared recent headers");
-    });
-
-    // =========================================================================
-    // RECENT PAYLOADS
-    // =========================================================================
-
-    function rememberPayload(payloadText) {
-      if (!payloadText || !payloadText.trim()) return;
-      const trimmed = payloadText.trim();
-
-      const existingIdx = state.payloads.findIndex(p => p.trim() === trimmed);
-      if (existingIdx !== -1) {
-        state.payloads.splice(existingIdx, 1);
-      }
-      state.payloads.unshift(trimmed);
-      if (state.payloads.length > 25) state.payloads.pop();
-
-      persistState();
-      renderPayloadDropdown();
-    }
-
-    function renderPayloadDropdown() {
-      if (state.payloads.length === 0) {
-        payloadDropdownList.innerHTML = `<div class="dropdown-empty">No recent payloads yet.</div>`;
-        return;
-      }
-
-      payloadDropdownList.innerHTML = state.payloads.map((p, idx) => `
-        <div class="dropdown-item" data-idx="${idx}">
-          <div class="dropdown-item-preview">${escapeHtml(p)}</div>
-          <div class="dropdown-item-actions">
-            <button type="button" class="btn-icon-mini btn-del" title="Remove">✕</button>
-          </div>
-        </div>
-      `).join("");
-
-      payloadDropdownList.querySelectorAll(".dropdown-item").forEach(itemEl => {
-        itemEl.addEventListener("click", (e) => {
-          if (e.target.closest(".btn-del")) return;
-          const idx = parseInt(itemEl.dataset.idx);
-          payloadInput.value = state.payloads[idx];
-          updatePayloadHighlight();
-          if (typeof renderPayloadTree === "function") {
-            renderPayloadTree();
-          }
-          payloadDropdownMenu.classList.remove("show");
-          showToast("Loaded recent payload");
-        });
-
-        const delBtn = itemEl.querySelector(".btn-del");
-        if (delBtn) {
-          delBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const idx = parseInt(itemEl.dataset.idx);
-            state.payloads.splice(idx, 1);
-            persistState();
-            renderPayloadDropdown();
-          });
-        }
-      });
-    }
-
-    btnPayloadDropdown.addEventListener("click", (e) => {
-      e.stopPropagation();
-      openDropdown(btnPayloadDropdown, payloadDropdownMenu);
-    });
-
-    document.getElementById("btnClearPayloadsHistory").addEventListener("click", () => {
-      state.payloads = [];
-      persistState();
-      renderPayloadDropdown();
-      showToast("Cleared recent payloads");
-    });
 
     // =========================================================================
     // JSON SYNTAX HIGHLIGHTER & BEAUTIFIER
@@ -3592,10 +3287,8 @@ space-id: 16658"></textarea>
       const responseTimePill = document.getElementById("responseTimePill");
       const responseSizePill = document.getElementById("responseSizePill");
 
-      // Auto-save into Recents!
+      // Auto-save URL into datalist
       rememberUrl(url);
-      if (headersText) rememberHeaders(headersText);
-      if (method !== "GET" && payloadText) rememberPayload(payloadText);
 
       // Validate payload
       let payload = {};
@@ -3798,10 +3491,8 @@ space-id: 16658"></textarea>
         return;
       }
 
-      // Auto-save into Recents! (just like send does)
+      // Auto-save URL into datalist (just like send does)
       rememberUrl(url);
-      if (headersText) rememberHeaders(headersText);
-      if (method !== "GET" && payloadText) rememberPayload(payloadText);
 
       // Save into Request History in sidebar (just like send does)
       const sizeInBytes = payloadText ? new Blob([payloadText]).size : 0;
@@ -4382,8 +4073,6 @@ space-id: 16658"></textarea>
       updateHeadersBadge();
 
       rememberUrl(parsed.url);
-      if (parsed.headers) rememberHeaders(parsed.headers);
-      if (parsed.payload && parsed.method !== "GET") rememberPayload(parsed.payload);
 
       showToast(`✨ Imported cURL: ${parsed.method} request loaded`);
     }
@@ -4525,10 +4214,7 @@ space-id: 16658"></textarea>
 
     // Initialize views
     updateMethodColor();
-    renderUrlDropdown();
     renderUrlDatalist();
-    renderHeadersDropdown();
-    renderPayloadDropdown();
     renderHistoryList();
     updatePayloadHighlight();
     updateHeadersBadge();
