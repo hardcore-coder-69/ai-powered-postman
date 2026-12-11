@@ -1934,14 +1934,20 @@
   <!-- Top Navigation Header -->
   <header class="app-header">
     <div class="brand">
+      <button type="button" class="btn-sm btn-sidebar-toggle" id="btnToggleSidebarBrand"
+        title="Toggle History Sidebar (Alt+H)" aria-label="Toggle History Sidebar"
+        style="padding: 4px 7px; display: inline-flex; align-items: center; justify-content: center;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
       <div class="brand-icon"><img src="logo.jpg" alt="Logo" /></div>
       <div>
-        <h1>HTTP Request Tester</h1>
+        <h1>Postman - AI Powered</h1>
       </div>
-      <button type="button" class="btn-sm btn-sidebar-toggle" id="btnToggleSidebarBrand"
-        title="Toggle History Sidebar (Alt+H)" style="margin-left: 4px; padding: 2px 6px; font-size: 10px;">
-        ◀ History
-      </button>
     </div>
 
     <div class="header-actions">
@@ -2720,7 +2726,7 @@ space-id: 16658"></textarea>
         document.querySelectorAll(".btn-sidebar-toggle").forEach(el => {
           el.style.opacity = "0.85";
           el.classList.remove("active");
-          el.innerHTML = "▶ History";
+          el.setAttribute("aria-expanded", "false");
         });
         localStorage.setItem("pm_sidebar_collapsed", "true");
       } else {
@@ -2728,7 +2734,7 @@ space-id: 16658"></textarea>
         document.querySelectorAll(".btn-sidebar-toggle").forEach(el => {
           el.style.opacity = "1";
           el.classList.add("active");
-          el.innerHTML = "◀ History";
+          el.setAttribute("aria-expanded", "true");
         });
         localStorage.setItem("pm_sidebar_collapsed", "false");
       }
