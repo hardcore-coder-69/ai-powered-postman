@@ -1673,8 +1673,15 @@
     }
 
     @keyframes rocketFlameFlicker {
-      from { transform: scaleX(0.85) scaleY(0.9); opacity: 0.85; }
-      to { transform: scaleX(1.25) scaleY(1.1); opacity: 1; }
+      from {
+        transform: scaleX(0.85) scaleY(0.9);
+        opacity: 0.85;
+      }
+
+      to {
+        transform: scaleX(1.25) scaleY(1.1);
+        opacity: 1;
+      }
     }
 
     .tx-spark {
@@ -2407,6 +2414,10 @@
     </div>
 
     <div class="header-actions">
+      <button type="button" class="btn-sm" id="btnSoundToggle" title="Turn Request/Response Sounds On or Off"
+        aria-pressed="true">
+        🔊 On
+      </button>
       <button class="btn-sm" id="btnLayoutToggle" title="Switch layout to Request on Top, Response on Bottom (Alt+V)">
         <span id="layoutToggleIconWrapper" style="display: inline-flex; align-items: center;"></span>
         <span id="layoutToggleText">Stacked View</span>
@@ -2810,6 +2821,136 @@ space-id: 16658"></textarea>
         btnThemeToggle.textContent = "☀️ Theme";
       }
     });
+
+    // =========================================================================
+    // REQUEST / RESPONSE SOUND EFFECTS & FLAG
+    // =========================================================================
+
+    // Single master flag to turn request/response sounds on (true) or off (false)
+    const SOUND_STORAGE_KEY = "pm_sound_enabled";
+    let SOUND_ENABLED = (() => {
+      try {
+        const saved = localStorage.getItem(SOUND_STORAGE_KEY);
+        if (saved === "true") return true;
+        if (saved === "false") return false;
+      } catch (e) { }
+      return true;
+    })();
+
+    const btnSoundToggle = document.getElementById("btnSoundToggle");
+    let sharedAudioCtx = null;
+    let sharedAudioOutput = null;
+
+    function getAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+        if (typeof sharedAudioCtx.createDynamicsCompressor === "function") {
+          const compressor = sharedAudioCtx.createDynamicsCompressor();
+          compressor.threshold.setValueAtTime(-10, sharedAudioCtx.currentTime);
+          compressor.knee.setValueAtTime(12, sharedAudioCtx.currentTime);
+          compressor.ratio.setValueAtTime(6, sharedAudioCtx.currentTime);
+          compressor.attack.setValueAtTime(0.003, sharedAudioCtx.currentTime);
+          compressor.release.setValueAtTime(0.15, sharedAudioCtx.currentTime);
+          compressor.connect(sharedAudioCtx.destination);
+          sharedAudioOutput = compressor;
+        } else {
+          sharedAudioOutput = sharedAudioCtx.destination;
+        }
+      }
+      if (sharedAudioCtx.state === "suspended") {
+        sharedAudioCtx.resume().catch(() => { });
+      }
+      return sharedAudioCtx;
+    }
+
+    function playSynthTone(ctx, { freqStart, freqEnd, type = "triangle", duration = 0.22, gain = 0.55, delay = 0 }) {
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      const attack = Math.min(0.015, duration * 0.15);
+      const sustainEnd = Math.max(attack + 0.01, duration * 0.45);
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, freqStart), now);
+      if (freqEnd && freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+      }
+
+      gainNode.gain.setValueAtTime(0.0001, now);
+      gainNode.gain.linearRampToValueAtTime(gain, now + attack);
+      gainNode.gain.linearRampToValueAtTime(gain * 0.85, now + sustainEnd);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gainNode);
+      gainNode.connect(sharedAudioOutput || ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playOutboundSound() {
+      if (!SOUND_ENABLED) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        // Loud rising launch swoosh + bright harmonic overtone
+        playSynthTone(ctx, { freqStart: 320, freqEnd: 820, type: "triangle", duration: 0.22, gain: 0.65 });
+        playSynthTone(ctx, { freqStart: 640, freqEnd: 1240, type: "sine", duration: 0.18, gain: 0.32, delay: 0.02 });
+      } catch (e) { }
+    }
+
+    function playInboundSound(isErr = false) {
+      if (!SOUND_ENABLED) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        if (isErr) {
+          // Loud two-tone descending alert for HTTP/network errors
+          playSynthTone(ctx, { freqStart: 380, freqEnd: 280, type: "sawtooth", duration: 0.18, gain: 0.45 });
+          playSynthTone(ctx, { freqStart: 250, freqEnd: 170, type: "triangle", duration: 0.26, gain: 0.65, delay: 0.1 });
+        } else {
+          // Loud two-note ascending confirmation chime for incoming responses
+          playSynthTone(ctx, { freqStart: 659.25, freqEnd: 659.25, type: "triangle", duration: 0.16, gain: 0.65 });
+          playSynthTone(ctx, { freqStart: 987.77, freqEnd: 987.77, type: "triangle", duration: 0.28, gain: 0.68, delay: 0.08 });
+          playSynthTone(ctx, { freqStart: 1975.53, freqEnd: 1975.53, type: "sine", duration: 0.22, gain: 0.25, delay: 0.08 });
+        }
+      } catch (e) { }
+    }
+
+    function updateSoundToggleUI() {
+      if (!btnSoundToggle) return;
+      btnSoundToggle.textContent = SOUND_ENABLED ? "🔊 On" : "🔇 Off";
+      btnSoundToggle.setAttribute("aria-pressed", String(SOUND_ENABLED));
+      btnSoundToggle.title = SOUND_ENABLED
+        ? "Request/Response Sounds: On (click to turn off)"
+        : "Request/Response Sounds: Off (click to turn on)";
+    }
+
+    function setSoundEnabled(enabled, notify = false) {
+      SOUND_ENABLED = Boolean(enabled);
+      try {
+        localStorage.setItem(SOUND_STORAGE_KEY, String(SOUND_ENABLED));
+      } catch (e) { }
+      updateSoundToggleUI();
+      if (SOUND_ENABLED && notify) {
+        try {
+          const ctx = getAudioContext();
+          if (ctx) playSynthTone(ctx, { freqStart: 660, freqEnd: 990, type: "triangle", duration: 0.14, gain: 0.55 });
+        } catch (e) { }
+      }
+      if (notify) {
+        showToast(SOUND_ENABLED ? "🔊 Request & response sounds turned ON" : "🔇 Request & response sounds turned OFF");
+      }
+    }
+
+    if (btnSoundToggle) {
+      btnSoundToggle.addEventListener("click", () => {
+        setSoundEnabled(!SOUND_ENABLED, true);
+      });
+    }
+    updateSoundToggleUI();
 
     // =========================================================================
     // URL TITLE HOVER SYNC
@@ -3793,6 +3934,7 @@ space-id: 16658"></textarea>
     // =========================================================================
 
     function launchOutboundRocket(originEl) {
+      playOutboundSound();
       if (!originEl) return;
       const rect = originEl.getBoundingClientRect();
       const startX = rect.left + rect.width / 2;
@@ -3848,6 +3990,7 @@ space-id: 16658"></textarea>
     }
 
     function launchInboundResponse(targetEl, statusLabel, isErr = false) {
+      playInboundSound(isErr);
       return new Promise((resolve) => {
         if (!targetEl) {
           resolve();
