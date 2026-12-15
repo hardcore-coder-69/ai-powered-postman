@@ -1791,6 +1791,128 @@
       animation: resReveal 0.25s ease-out;
     }
 
+    /* Waiting for Response Overlay (My System) */
+    .wait-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      overflow: hidden;
+      animation: txFadeIn 0.2s ease-out;
+    }
+
+    .wait-system-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+    }
+
+    .wait-sonar-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      border: 1.5px solid rgba(138, 180, 214, 0.45);
+      animation: waitPulse 2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+      pointer-events: none;
+    }
+
+    .wait-sonar-ring.delay {
+      animation-delay: 1s;
+    }
+
+    @keyframes waitPulse {
+      0% {
+        transform: scale(0.95);
+        opacity: 0.75;
+      }
+
+      100% {
+        transform: scale(1.65);
+        opacity: 0;
+      }
+    }
+
+    .wait-system-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--bg-secondary);
+      border: 1px solid rgba(138, 180, 214, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8ab4d6;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      position: relative;
+      z-index: 2;
+    }
+
+    .wait-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .wait-dots::after {
+      content: '';
+      display: inline-block;
+      width: 14px;
+      text-align: left;
+      animation: waitDots 1.4s steps(4, end) infinite;
+    }
+
+    @keyframes waitDots {
+      0% {
+        content: '';
+      }
+
+      25% {
+        content: '.';
+      }
+
+      50% {
+        content: '..';
+      }
+
+      75% {
+        content: '...';
+      }
+    }
+
+    .wait-timer {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #9ec99b;
+      background: rgba(158, 201, 155, 0.1);
+      border: 1px solid rgba(158, 201, 155, 0.25);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .wait-target-url {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #8ab4d6;
+      word-break: break-all;
+      max-width: 440px;
+      text-align: center;
+      opacity: 0.85;
+    }
+
     /* Response Syntax Highlighting Styles */
     .res-meta-line {
       display: flex;
@@ -2608,6 +2730,26 @@ space-id: 16658"></textarea>
         </div>
 
         <div class="response-body-wrapper">
+          <div class="wait-overlay" id="waitOverlay" style="display: none;">
+            <div class="wait-system-wrap">
+              <div class="wait-sonar-ring"></div>
+              <div class="wait-sonar-ring delay"></div>
+              <div class="wait-system-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                  <line x1="8" y1="21" x2="16" y2="21"></line>
+                  <line x1="12" y1="17" x2="12" y2="21"></line>
+                </svg>
+              </div>
+            </div>
+            <div class="wait-status-row">
+              <span>Waiting for response<span class="wait-dots"></span></span>
+              <span class="wait-timer" id="waitTimer">0.00s</span>
+            </div>
+            <div class="wait-target-url" id="waitTargetUrl"></div>
+          </div>
+
           <pre id="response"
             class="response-output empty">Ready to send request. Enter an endpoint and click Send or press Ctrl+Enter.</pre>
         </div>
@@ -4082,18 +4224,33 @@ space-id: 16658"></textarea>
         return;
       }
 
-      // Loading state + Outbound Rocket Launch
+      // Loading state + Outbound Rocket Launch + Waiting Overlay
       currentRawResponseText = "";
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<span class="btn-send-spinner"></span><span>Sending...</span>';
       responseElement.className = "response-output";
-      responseElement.textContent = "Connecting to " + url + "...";
+      responseElement.textContent = "";
       responseMeta.style.display = "none";
 
       launchOutboundRocket(submitBtn);
 
       const responseBodyWrapper = responseElement.closest(".response-body-wrapper");
+      const waitOverlay = document.getElementById("waitOverlay");
+      const waitTimer = document.getElementById("waitTimer");
+      const waitTargetUrl = document.getElementById("waitTargetUrl");
+      let waitIntervalId = null;
+
       const startTime = performance.now();
+
+      if (waitOverlay) {
+        if (waitTargetUrl) waitTargetUrl.textContent = url;
+        if (waitTimer) waitTimer.textContent = "0.00s";
+        waitOverlay.style.display = "flex";
+        waitIntervalId = setInterval(() => {
+          const elapsed = ((performance.now() - startTime) / 1000).toFixed(2) + "s";
+          if (waitTimer) waitTimer.textContent = elapsed;
+        }, 50);
+      }
 
       try {
         const hasContentType = Object.keys(headers).some(key => key.toLowerCase() === "content-type");
@@ -4112,7 +4269,12 @@ space-id: 16658"></textarea>
 
         const response = await fetch(url, requestOptions);
         const duration = Math.round(performance.now() - startTime);
+        if (waitIntervalId) {
+          clearInterval(waitIntervalId);
+          waitIntervalId = null;
+        }
         await launchInboundResponse(responseBodyWrapper, `${response.status} ${response.statusText || "OK"}`.trim(), !response.ok);
+        if (waitOverlay) waitOverlay.style.display = "none";
 
         const contentType = response.headers.get("content-type") || "";
         let responseData;
@@ -4198,7 +4360,12 @@ space-id: 16658"></textarea>
 
       } catch (error) {
         const duration = Math.round(performance.now() - startTime);
+        if (waitIntervalId) {
+          clearInterval(waitIntervalId);
+          waitIntervalId = null;
+        }
         await launchInboundResponse(responseBodyWrapper, "ERR", true);
+        if (waitOverlay) waitOverlay.style.display = "none";
         currentRawResponseText = "";
 
         responseElement.className = "response-output error";
@@ -4240,6 +4407,8 @@ space-id: 16658"></textarea>
         });
 
       } finally {
+        if (waitIntervalId) clearInterval(waitIntervalId);
+        if (waitOverlay) waitOverlay.style.display = "none";
         responseElement.classList.add("res-reveal");
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<span>Send</span> ➔';
