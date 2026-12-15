@@ -4075,15 +4075,25 @@ space-id: 16658"></textarea>
     // SEND REQUEST LOGIC
     // =========================================================================
 
-    function launchOutboundRocket(originEl) {
+    function isLocalhostUrl(urlStr) {
+      try {
+        const host = new URL(urlStr).hostname.toLowerCase();
+        return host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host === "::1" || host === "[::1]" || host.endsWith(".localhost");
+      } catch (e) {
+        return /\blocalhost\b|127\.0\.0\.1/i.test(urlStr || "");
+      }
+    }
+
+    function launchOutboundRocket(originEl, isLocal = false) {
       playOutboundSound();
       if (!originEl) return;
       const rect = originEl.getBoundingClientRect();
       const startX = rect.left + rect.width / 2;
       const startY = rect.top + rect.height / 2;
-      const endX = window.innerWidth + 120;
-      const endY = -120;
-      const angleDeg = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
+      const endX = isLocal ? -120 : window.innerWidth + 120;
+      const endY = isLocal ? window.innerHeight + 120 : -120;
+      const angleRad = Math.atan2(endY - startY, endX - startX);
+      const angleDeg = angleRad * (180 / Math.PI);
 
       const rocket = document.createElement("div");
       rocket.className = "tx-rocket-flyer";
@@ -4120,7 +4130,7 @@ space-id: 16658"></textarea>
           document.body.appendChild(spark);
           const sAnim = spark.animate([
             { transform: `translate(${sx}px, ${sy}px) scale(1)`, opacity: 0.95 },
-            { transform: `translate(${sx - 35 - Math.random() * 25}px, ${sy + 25 + Math.random() * 25}px) scale(0.1)`, opacity: 0 }
+            { transform: `translate(${sx - Math.cos(angleRad) * (35 + Math.random() * 25)}px, ${sy - Math.sin(angleRad) * (35 + Math.random() * 25)}px) scale(0.1)`, opacity: 0 }
           ], {
             duration: 340 + Math.random() * 140,
             easing: "ease-out",
@@ -4131,7 +4141,7 @@ space-id: 16658"></textarea>
       }
     }
 
-    function launchInboundResponse(targetEl, statusLabel, isErr = false) {
+    function launchInboundResponse(targetEl, statusLabel, isErr = false, isLocal = false) {
       playInboundSound(isErr);
       return new Promise((resolve) => {
         if (!targetEl) {
@@ -4141,8 +4151,8 @@ space-id: 16658"></textarea>
         const rect = targetEl.getBoundingClientRect();
         const destX = rect.left + rect.width / 2;
         const destY = rect.top + rect.height / 2;
-        const startX = window.innerWidth + 80;
-        const startY = -80;
+        const startX = isLocal ? -80 : window.innerWidth + 80;
+        const startY = isLocal ? window.innerHeight + 80 : -80;
         const angleDeg = Math.atan2(destY - startY, destX - startX) * (180 / Math.PI) + 180;
 
         const pod = document.createElement("div");
@@ -4232,7 +4242,8 @@ space-id: 16658"></textarea>
       responseElement.textContent = "";
       responseMeta.style.display = "none";
 
-      launchOutboundRocket(submitBtn);
+      const isLocalRequest = isLocalhostUrl(url);
+      launchOutboundRocket(submitBtn, isLocalRequest);
 
       const responseBodyWrapper = responseElement.closest(".response-body-wrapper");
       const waitOverlay = document.getElementById("waitOverlay");
@@ -4273,7 +4284,7 @@ space-id: 16658"></textarea>
           clearInterval(waitIntervalId);
           waitIntervalId = null;
         }
-        await launchInboundResponse(responseBodyWrapper, `${response.status} ${response.statusText || "OK"}`.trim(), !response.ok);
+        await launchInboundResponse(responseBodyWrapper, `${response.status} ${response.statusText || "OK"}`.trim(), !response.ok, isLocalRequest);
         if (waitOverlay) waitOverlay.style.display = "none";
 
         const contentType = response.headers.get("content-type") || "";
@@ -4364,7 +4375,7 @@ space-id: 16658"></textarea>
           clearInterval(waitIntervalId);
           waitIntervalId = null;
         }
-        await launchInboundResponse(responseBodyWrapper, "ERR", true);
+        await launchInboundResponse(responseBodyWrapper, "ERR", true, isLocalRequest);
         if (waitOverlay) waitOverlay.style.display = "none";
         currentRawResponseText = "";
 
